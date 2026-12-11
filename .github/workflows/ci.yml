@@ -1,0 +1,37 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Build Grok Omni.app
+        working-directory: app
+        run: |
+          npm ci
+          npx tauri build --bundles app
+      - name: Build omni-agent
+        run: cargo build --release -p omni-agent --locked
+      - name: Smoke test
+        run: |
+          ./target/release/omni-agent --version
+          test -d "target/release/bundle/macos/Grok Omni.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grok-omni-macos-arm64
+          path: |
+            target/release/bundle/macos/Grok Omni.app
+            target/release/omni-agent
+      - name: shellcheck
+        run: brew install shellcheck && shellcheck install.sh uninstall.sh

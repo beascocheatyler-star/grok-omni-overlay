@@ -1,0 +1,25 @@
+[package]
+name = "omni-agent"
+description = "Autonomous Grok (xAI API) web agent: HTTP calls with Keychain tokens + Playwright browser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "omni-agent"
+path = "src/main.rs"
+
+[dependencies]
+omni-core = { path = "../omni-core" }
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+url.workspace = true
+dirs.workspace = true
+clap = { version = "4", features = ["derive"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "io-util", "time", "fs"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rpassword = "7"
+base64 = "0.22"

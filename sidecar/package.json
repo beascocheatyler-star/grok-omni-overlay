@@ -1,0 +1,12 @@
+{
+  "name": "grok-omni-sidecar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Playwright browser driver for omni-agent (JSON lines over stdio)",
+  "main": "agent-browser.mjs",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

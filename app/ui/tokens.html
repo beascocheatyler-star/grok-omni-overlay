@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Tokens</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 13px -apple-system, system-ui, sans-serif; background: #0e0e10; color: #e8e8ea; margin: 0; padding: 18px; }
+  h2 { margin: 0 0 4px; font-size: 16px; }
+  p.sub { margin: 0 0 14px; color: #9a9aa2; }
+  form { display: grid; grid-template-columns: 110px 1fr; gap: 8px 10px; align-items: center; background: #17171a; padding: 14px; border-radius: 10px; }
+  input, select { background: #0e0e10; color: #e8e8ea; border: 1px solid #2c2c31; border-radius: 6px; padding: 7px 8px; font: inherit; }
+  button { background: #e8e8ea; color: #0e0e10; border: 0; border-radius: 6px; padding: 7px 12px; font-weight: 600; cursor: pointer; }
+  button.del { background: transparent; color: #ff6b6b; border: 1px solid #3a2222; padding: 4px 8px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  td, th { text-align: left; padding: 7px 6px; border-bottom: 1px solid #222; }
+  th { color: #9a9aa2; font-weight: 500; }
+  .msg { min-height: 18px; margin-top: 8px; color: #8fd18f; }
+  .err { color: #ff8a8a; }
+  code { color: #c9c9ff; }
+</style>
+</head>
+<body>
+  <h2>Token vault</h2>
+  <p class="sub">Stored in macOS Keychain only. Values are never shown again and never sent anywhere except the Base URL you set. The grok.com window has no access to this vault.</p>
+  <form id="f">
+    <label>Name</label><input id="name" placeholder="github, xai, myapi" required pattern="[A-Za-z0-9._-]{1,64}" />
+    <label>Kind</label>
+    <select id="kind">
+      <option value="bearer">Bearer (Authorization: Bearer …)</option>
+      <option value="header">Custom header</option>
+      <option value="cookie">Cookie / session</option>
+      <option value="query">Query parameter</option>
+      <option value="basic">Basic (user:password)</option>
+    </select>
+    <label>Value</label><input id="value" type="password" required autocomplete="off" />
+    <label>Base URL</label><input id="base" placeholder="https://api.github.com (only host it may be sent to)" />
+    <label>Header/param</label><input id="header" placeholder="X-Api-Key (header / query kinds only)" />
+    <label>Note</label><input id="note" placeholder="optional" />
+    <span></span><button type="submit">Save to Keychain</button>
+  </form>
+  <div id="msg" class="msg"></div>
+  <table><thead><tr><th>Name</th><th>Kind</th><th>Base URL</th><th>Value</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+  <p class="sub" style="margin-top:14px">Tip: the xAI API key used by <code>omni-agent</code> is the token named <code>xai</code> (Bearer, base URL https://api.x.ai).</p>
+<script>
+  const { invoke } = window.__TAURI__.core;
+  const $ = (id) => document.getElementById(id);
+  const say = (t, err) => { $("msg").textContent = t; $("msg").className = "msg" + (err ? " err" : ""); };
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  async function refresh() {
+    try {
+      const list = await invoke("list_tokens");
+      $("rows").innerHTML = list.map((t) =>
+        `<tr><td>${esc(t.name)}</td><td>${esc(t.kind)}</td><td>${esc(t.base_url || "(any https)")}</td><td>${esc(t.preview)}</td>
+         <td><button class="del" data-n="${esc(t.name)}">Delete</button></td></tr>`).join("") ||
+        '<tr><td colspan="5" style="color:#777">No tokens yet.</td></tr>';
+      document.querySelectorAll("button.del").forEach((b) => b.onclick = async () => {
+        if (!confirm("Delete " + b.dataset.n + "?")) return;
+        await invoke("delete_token", { name: b.dataset.n }); say("Deleted " + b.dataset.n); refresh();
+      });
+    } catch (e) { say(String(e), true); }
+  }
+  $("f").onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await invoke("save_token", { name: $("name").value, kind: $("kind").value, value: $("value").value,
+        baseUrl: $("base").value || null, header: $("header").value || null, note: $("note").value || null });
+      say("Saved " + $("name").value + " to Keychain");
+      $("value").value = ""; refresh();
+    } catch (e) { say(String(e), true); }
+  };
+  refresh();
+</script>
+</body>
+</html>

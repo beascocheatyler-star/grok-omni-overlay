@@ -1,0 +1,31 @@
+[package]
+name = "grok-omni"
+description = "Cmd+G anywhere → grok.com in a floating window (or your browser). Tauri v2."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "grok-omni"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+omni-core = { path = "../../crates/omni-core" }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true
+anyhow.workspace = true
+
+[features]
+# Used by `tauri dev` / `tauri build`; do not remove.
+custom-protocol = ["tauri/custom-protocol"]
